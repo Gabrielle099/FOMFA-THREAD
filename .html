@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOMFA THREAD</title>
+    <meta name="description" content="Website yang terintegrasi dengan berbagai server Discord dan Saluran WhatsApp.">
+    <meta name="robots" content="index, follow">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="DENY">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['Space Grotesk', 'sans-serif'],
+                        'body': ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        :root {
+            --bg-primary: #08080c;
+            --bg-secondary: #0e0e14;
+            --glass-bg: rgba(255, 255, 255, 0.025);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --accent-cyan: #00e5bf;
+            --accent-pink: #ff4d94;
+            --accent-orange: #ffaa4d;
+            --accent-blue: #4d94ff;
+            --discord-color: #5865f2;
+            --whatsapp-color: #25d366;
+            --text-primary: #f5f5fa;
+            --text-secondary: #7a7a90;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .bg-animation {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        
+        .bg-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.35;
+            animation: float 25s ease-in-out infinite;
+            will-change: transform;
+        }
+        
+        .blob-1 {
+            width: 700px;
+            height: 700px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            top: -250px;
+            left: -150px;
+            animation-delay: 0s;
+        }
+        
+        .blob-2 {
+            width: 600px;
+            height: 600px;
+            background: linear-gradient(135deg, var(--accent-pink), var(--accent-orange));
+            bottom: -200px;
+            right: -150px;
+            animation-delay: -8s;
+        }
+        
+        .blob-3 {
+            width: 500px;
+            height: 500px;
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-cyan));
+            top: 40%;
+            left: 40%;
+            animation-delay: -16s;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            25% { transform: translate(60px, -60px) scale(1.1) rotate(5deg); }
+            50% { transform: translate(-40px, 40px) scale(0.9) rotate(-5deg); }
+            75% { transform: translate(-60px, -40px) scale(1.05) rotate(3deg); }
+        }
+        
+        .grid-pattern {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 80px 80px;
+            pointer-events: none;
+        }
+        
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .platform-card {
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            padding: 2.5rem;
+        }
+        
+        .platform-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .platform-card.discord::before {
+            background: radial-gradient(circle at 30% 30%, rgba(88, 101, 242, 0.15), transparent 70%);
+        }
+        
+        .platform-card.whatsapp::before {
+            background: radial-gradient(circle at 30% 30%, rgba(37, 211, 102, 0.15), transparent 70%);
+        }
+        
+        .platform-card:hover::before {
+            opacity: 1;
+        }
+        
+        .platform-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        
+        .platform-card.discord:hover {
+            box-shadow: 0 20px 60px rgba(88, 101, 242, 0.2), 0 0 80px rgba(88, 101, 242, 0.1);
+        }
+        
+        .platform-card.whatsapp:hover {
+            box-shadow: 0 20px 60px rgba(37, 211, 102, 0.2), 0 0 80px rgba(37, 211, 102, 0.1);
+        }
+        
+        .icon-container-large {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            transition: transform 0.4s ease;
+        }
+        
+        .platform-card:hover .icon-container-large {
+            transform: scale(1.1);
+        }
+        
+        .discord-icon-large {
+            background: linear-gradient(135deg, #5865f2 0%, #7289da 100%);
+            box-shadow: 0 8px 32px rgba(88, 101, 242, 0.3);
+        }
+        
+        .whatsapp-icon-large {
+            background: linear-gradient(135deg, #25d366 0%, #00d4aa 100%);
+            box-shadow: 0 8px 32px rgba(37, 211, 102, 0.3);
+        }
+        
+        .icon-container {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .discord-icon {
+            background: linear-gradient(135deg, #5865f2, #7289da);
+        }
+        
+        .whatsapp-icon {
+            background: linear-gradient(135deg, #25d366, #00d4aa);
+        }
+        
+        .server-card {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 1rem 1.25rem;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .server-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: translateX(10px);
+        }
+        
+        .server-card.discord-card:hover {
+            border-color: rgba(88, 101, 242, 0.5);
+            box-shadow: 0 0 40px rgba(88, 101, 242, 0.12), inset 0 0 20px rgba(88, 101, 242, 0.03);
+        }
+        
+        .server-card.whatsapp-card:hover {
+            border-color: rgba(37, 211, 102, 0.5);
+            box-shadow: 0 0 40px rgba(37, 211, 102, 0.12), inset 0 0 20px rgba(37, 211, 102, 0.03);
+        }
+        
+        .search-input {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 14px;
+            padding: 1rem 1rem 1rem 3.25rem;
+            width: 100%;
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+        
+        .search-input:focus {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.02);
+        }
+        
+        .search-input::placeholder {
+            color: var(--text-secondary);
+        }
+        
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.25rem;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Outfit', sans-serif;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        
+        /* PAGE SYSTEM - FIXED */
+        .main-container {
+            position: relative;
+            min-height: 100vh;
+        }
+        
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            min-height: 100vh;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+        
+        .page.active {
+            position: relative;
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .stagger-item {
+            opacity: 0;
+            transform: translateY(25px);
+        }
+        
+        .stagger-item.animate {
+            animation: staggerIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        
+        @keyframes staggerIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .main-title {
+            letter-spacing: -0.03em;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .counter-badge {
+            font-size: 0.7rem;
+            padding: 0.35rem 0.7rem;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        *:focus-visible {
+            outline: 2px solid var(--accent-cyan);
+            outline-offset: 3px;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+        
+        .security-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-primary);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .security-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .list-counter {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+    <div class="security-overlay" id="securityOverlay">
+        <div class="text-center">
+            <div class="w-12 h-12 border-2 border-white/20 border-t-white/80 rounded-full animate-spin mx-auto mb-4"></div>
+            <p class="text-[var(--text-secondary)]" id="securityMessage">Memverifikasi...</p>
+        </div>
+    </div>
+    
+    <div class="bg-animation">
+        <div class="bg-blob blob-1"></div>
+        <div class="bg-blob blob-2"></div>
+        <div class="bg-blob blob-3"></div>
+    </div>
+    <div class="grid-pattern"></div>
+    
+    <main class="main-container relative z-10 flex flex-col">
+        
+        <!-- Landing Page -->
+        <section id="landing-page" class="page active flex-1 flex items-center justify-center px-4 py-8">
+            <div class="max-w-4xl w-full">
+                <header class="text-center mb-16 stagger-item animate" style="animation-delay: 0.1s;">
+                    <h1 class="font-display text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight main-title mb-5">
+                        FOMFA THREAD
+                    </h1>
+                    <p class="text-base md:text-lg text-[var(--text-secondary)] font-light max-w-2xl mx-auto leading-relaxed">
+                        Website yang terintegrasi dengan berbagai server Discord dan Saluran WhatsApp.
+                    </p>
+                </header>
+                
+                <div class="grid md:grid-cols-2 gap-5 max-w-xl mx-auto">
+                    <button class="platform-card discord glass-card text-center stagger-item animate" 
+                            style="animation-delay: 0.2s;"
+                            onclick="navigateTo('discord')"
+                            aria-label="Buka daftar server Discord">
+                        <div class="relative z-10 flex flex-col items-center">
+                            <div class="icon-container-large discord-icon-large">
+                                <svg width="36" height="36" viewBox="0 0 24 24" fill="white">
+                                    <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                                </svg>
+                            </div>
+                            <h2 class="font-display text-2xl font-semibold">Discord</h2>
+                        </div>
+                    </button>
+                    
+                    <button class="platform-card whatsapp glass-card text-center stagger-item animate"
+                            style="animation-delay: 0.3s;"
+                            onclick="navigateTo('whatsapp')"
+                            aria-label="Buka daftar saluran WhatsApp">
+                        <div class="relative z-10 flex flex-col items-center">
+                            <div class="icon-container-large whatsapp-icon-large">
+                                <svg width="36" height="36" viewBox="0 0 24 24" fill="white">
+                                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                                </svg>
+                            </div>
+                            <h2 class="font-display text-2xl font-semibold">WhatsApp</h2>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Discord Page -->
+        <section id="discord-page" class="page flex-1 px-4 py-8">
+            <div class="max-w-3xl mx-auto">
+                <header class="mb-8">
+                    <button class="back-btn mb-6" onclick="navigateTo('landing')" aria-label="Kembali ke halaman utama">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        </svg>
+                        Kembali
+                    </button>
+                    
+                    <div class="flex items-center gap-4 mb-5">
+                        <div class="icon-container discord-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
+                                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="font-display text-2xl md:text-3xl font-bold">Discord</h1>
+                            <p class="list-counter mt-1" id="discord-counter">6 server</p>
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                        <svg class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="m21 21-4.35-4.35"/>
+                        </svg>
+                        <input type="text" 
+                               id="discord-search" 
+                               class="search-input" 
+                               placeholder="Cari server..."
+                               oninput="filterServers('discord')"
+                               aria-label="Cari server Discord"
+                               autocomplete="off">
+                    </div>
+                </header>
+                
+                <div id="discord-list" class="space-y-3" role="list" aria-label="Daftar server Discord"></div>
+                
+                <div id="discord-no-results" class="no-results hidden">
+                    <p>Tidak ada server yang ditemukan</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- WhatsApp Page -->
+        <section id="whatsapp-page" class="page flex-1 px-4 py-8">
+            <div class="max-w-3xl mx-auto">
+                <header class="mb-8">
+                    <button class="back-btn mb-6" onclick="navigateTo('landing')" aria-label="Kembali ke halaman utama">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        </svg>
+                        Kembali
+                    </button>
+                    
+                    <div class="flex items-center gap-4 mb-5">
+                        <div class="icon-container whatsapp-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
+                                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="font-display text-2xl md:text-3xl font-bold">WhatsApp</h1>
+                            <p class="list-counter mt-1" id="whatsapp-counter">25 saluran</p>
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                        <svg class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="m21 21-4.35-4.35"/>
+                        </svg>
+                        <input type="text" 
+                               id="whatsapp-search" 
+                               class="search-input" 
+                               placeholder="Cari saluran..."
+                               oninput="filterServers('whatsapp')"
+                               aria-label="Cari saluran WhatsApp"
+                               autocomplete="off">
+                    </div>
+                </header>
+                
+                <div id="whatsapp-list" class="space-y-3" role="list" aria-label="Daftar saluran WhatsApp"></div>
+                
+                <div id="whatsapp-no-results" class="no-results hidden">
+                    <p>Tidak ada saluran yang ditemukan</p>
+                </div>
+            </div>
+        </section>
+        
+        <footer class="relative z-10 py-6 text-center border-t border-white/5">
+            <p class="text-[var(--text-secondary)] text-sm font-light tracking-wide">
+                DEVELOPER: <span class="font-medium text-[var(--text-primary)]">GABRIEL</span>
+            </p>
+        </footer>
+    </main>
+    
+    <script>
+        // =====================================================
+        // SECURITY SYSTEM
+        // =====================================================
+        
+        const SecuritySystem = {
+            config: {
+                maxRequestsPerMinute: 60,
+                maxRequestsPerHour: 500,
+                maxClicksPerSecond: 10,
+                maxSearchesPerMinute: 30,
+                blockDuration: 300000,
+                suspiciousThreshold: 0.7
+            },
+            
+            requests: {
+                minute: { count: 0, resetTime: Date.now() + 60000 },
+                hour: { count: 0, resetTime: Date.now() + 3600000 },
+                clicks: { count: 0, lastClick: Date.now() },
+                searches: { count: 0, resetTime: Date.now() + 60000 }
+            },
+            
+            blockedSessions: new Set(),
+            suspiciousActivities: [],
+            sessionId: null,
+            
+            init() {
+                this.sessionId = this.generateSessionId();
+                this.setupEventListeners();
+                this.startMonitoring();
+                this.validateEnvironment();
+            },
+            
+            generateSessionId() {
+                const timestamp = Date.now().toString(36);
+                const randomPart = Math.random().toString(36).substring(2, 15);
+                const fingerprint = this.getBrowserFingerprint();
+                return `${timestamp}-${randomPart}-${fingerprint}`;
+            },
+            
+            getBrowserFingerprint() {
+                const components = [
+                    navigator.userAgent,
+                    navigator.language,
+                    screen.width + 'x' + screen.height,
+                    new Date().getTimezoneOffset(),
+                    navigator.hardwareConcurrency || 'unknown'
+                ];
+                let hash = 0;
+                const str = components.join('|');
+                for (let i = 0; i < str.length; i++) {
+                    const char = str.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash;
+                }
+                return Math.abs(hash).toString(36);
+            },
+            
+            validateEnvironment() {
+                const isHeadless = /HeadlessChrome/i.test(navigator.userAgent) || navigator.webdriver === true;
+                const hasAutomation = window.document.$cdc_ || window.document.$wdc_ || window.callPhantom || window._phantom;
+                
+                if (isHeadless || hasAutomation) {
+                    this.logSuspiciousActivity('Automated browser detected');
+                    this.blockSession('Automated access detected');
+                }
+            },
+            
+            setupEventListeners() {
+                document.addEventListener('click', () => { this.recordClick(); }, { passive: true });
+                
+                document.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) {
+                        this.logSuspiciousActivity('Dev tools shortcut attempted');
+                    }
+                });
+                
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden) { this.requests.clicks.count = 0; }
+                });
+            },
+            
+            startMonitoring() {
+                setInterval(() => { this.cleanup(); }, 60000);
+                setInterval(() => { this.analyzePatterns(); }, 10000);
+            },
+            
+            cleanup() {
+                const now = Date.now();
+                if (now > this.requests.minute.resetTime) { this.requests.minute = { count: 0, resetTime: now + 60000 }; }
+                if (now > this.requests.hour.resetTime) { this.requests.hour = { count: 0, resetTime: now + 3600000 }; }
+                if (now > this.requests.searches.resetTime) { this.requests.searches = { count: 0, resetTime: now + 60000 }; }
+                this.suspiciousActivities = this.suspiciousActivities.filter(a => now - a.timestamp < 3600000);
+            },
+            
+            recordRequest() {
+                if (this.isBlocked()) return false;
+                this.requests.minute.count++;
+                this.requests.hour.count++;
+                if (this.requests.minute.count > this.config.maxRequestsPerMinute || this.requests.hour.count > this.config.maxRequestsPerHour) {
+                    this.blockSession('Rate limit exceeded');
+                    return false;
+                }
+                return true;
+            },
+            
+            recordClick() {
+                if (this.isBlocked()) return;
+                const now = Date.now();
+                const timeDiff = now - this.requests.clicks.lastClick;
+                if (timeDiff < 1000) {
+                    this.requests.clicks.count++;
+                    if (this.requests.clicks.count > this.config.maxClicksPerSecond) {
+                        this.logSuspiciousActivity('Rapid clicking detected');
+                        this.blockSession('Bot-like behavior detected');
+                    }
+                } else {
+                    this.requests.clicks.count = 1;
+                }
+                this.requests.clicks.lastClick = now;
+            },
+            
+            recordSearch() {
+                if (this.isBlocked()) return false;
+                this.requests.searches.count++;
+                if (this.requests.searches.count > this.config.maxSearchesPerMinute) {
+                    this.logSuspiciousActivity('Search spam detected');
+                    return false;
+                }
+                return true;
+            },
+            
+            logSuspiciousActivity(type) {
+                this.suspiciousActivities.push({ type, timestamp: Date.now(), sessionId: this.sessionId });
+            },
+            
+            analyzePatterns() {
+                const recentActivities = this.suspiciousActivities.filter(a => Date.now() - a.timestamp < 300000);
+                if (recentActivities.length >= 5) { this.blockSession('Multiple suspicious activities detected'); }
+            },
+            
+            isBlocked() { return this.blockedSessions.has(this.sessionId); },
+            
+            blockSession(reason) {
+                this.blockedSessions.add(this.sessionId);
+                const overlay = document.getElementById('securityOverlay');
+                const message = document.getElementById('securityMessage');
+                if (overlay && message) {
+                    message.textContent = 'Akses ditolak. Silakan coba lagi nanti.';
+                    overlay.classList.add('active');
+                }
+                console.warn(`[Security] Session blocked: ${reason}`);
+            }
+        };
+        
+        // =====================================================
+        // DATA
+        // =====================================================
+        
+        const discordServers = [
+            { name: "ORIGINAL RESPECT THREAD", url: "https://discord.gg/Xs9cBzafPt" },
+            { name: "ORIGINAL RESPECT THREAD V2", url: "https://discord.gg/4y377MpJXk" },
+            { name: "ALTER EVER RESPECT THREAD", url: "https://discord.gg/fuGunsD7GH" },
+            { name: "Farewell RT", url: "https://discord.gg/XcSQgcFhbX" },
+            { name: "GREATER SERVER", url: "https://discord.gg/WknATNaEph" },
+            { name: "RESPECT THREAD CREATE", url: "https://discord.gg/pzhBQFRtxw" }
+        ];
+        
+        const whatsappChannels = [
+            { name: "RESPECT THREAD DITT", url: "https://whatsapp.com/channel/0029Vb7AAQN8kyyIbCzea01a" },
+            { name: "RESPECT THREAD | VELL MORA'S", url: "https://whatsapp.com/channel/0029Vb65aqQ5fM5dzBKEVv0z" },
+            { name: "RESPECTABLE THREAD'S", url: "https://whatsapp.com/channel/0029VbBzZk60lwguEHDDSf35" },
+            { name: "RESPECT THREAD | ANOTHER UP", url: "https://whatsapp.com/channel/0029VbBI1Rd7YSdCLb4m960m" },
+            { name: "RESPECT THREAD BY VANN", url: "https://whatsapp.com/channel/0029VbAMr9qJENy71iZ70Z11" },
+            { name: "RESPECT THREAD E.B.C", url: "https://whatsapp.com/channel/0029ValRepX3WHTXhb3odj1b" },
+            { name: "RESPECT THREAD ACKERMAN", url: "https://whatsapp.com/channel/0029Vb7x6LREFeXeFaWRvm0r" },
+            { name: "SCHRODINGER RESPECT THREAD", url: "https://whatsapp.com/channel/0029VbCGlgeAe5VlVGJueH0o" },
+            { name: "THREAD SENJU COMMUNITY", url: "https://whatsapp.com/channel/0029VbB331K5vKADHQbDjb3J" },
+            { name: "RESPECT THREAD ORANG RANDOM", url: "https://whatsapp.com/channel/0029Vb053Lu1iUxT2jqyIO2K" },
+            { name: "SALURAN THREAD BY RAVNEX", url: "https://whatsapp.com/channel/0029VbBrISzK0IBhu5B4mY16" },
+            { name: "RESPECT THREAD BY KUROZAWA", url: "https://whatsapp.com/channel/0029VbCATRJ4inokvoI4Tg16" },
+            { name: "RESPECT THREAD BA", url: "https://whatsapp.com/channel/0029VasSOsy23n3Y7DpKtz3t" },
+            { name: "RESPECT THREAD ANUSIYA", url: "https://whatsapp.com/channel/0029VbBmU834CrfiXv4mrB3K" },
+            { name: "RESPECT THREAD TBA", url: "https://whatsapp.com/channel/0029VafRBW129755FmjBMI38" },
+            { name: "THREAD", url: "https://whatsapp.com/channel/0029VbCABbfIyPtKphjX0D23" },
+            { name: "RESPECT THREAD FADZZ", url: "https://whatsapp.com/channel/0029Vb7ea178PgsOzoifqJ3d" },
+            { name: "RESPECT THREAD BY KAY", url: "https://whatsapp.com/channel/0029VbAGTPGLSmbUSk8iQq13" },
+            { name: "RESPECT THREAD BY RAMZZ", url: "https://whatsapp.com/channel/0029Vb7eLoK9mrGblRQugF3I" },
+            { name: "RESPECT THREAD PANN", url: "https://whatsapp.com/channel/0029VbBWBGG8vd1XpfCvUK3A" },
+            { name: "RESPECT THREAD HOYOVERSE & KURO GAMES", url: "https://whatsapp.com/channel/0029Vb6n6HiC1FuJ5bdqtk43" },
+            { name: "RESPECT THREAD MORNINGSTAR", url: "https://whatsapp.com/channel/0029VbCa042EVccD7JYodj0Y" },
+            { name: "RESPECT THREAD ROMANCE", url: "https://whatsapp.com/channel/0029Vb6wsff6GcGJRxMSb443" },
+            { name: "THE ABSOLUTE THREAD", url: "https://whatsapp.com/channel/0029Vaok38MATRShbzSdce2w" },
+            { name: "RT KUBIS ~ LOW", url: "https://whatsapp.com/channel/0029VbBeELXFy72K1JvDlB34" }
+        ];
+        
+        // =====================================================
+        // AUDIO SYSTEM
+        // =====================================================
+        
+        let audioContext = null;
+        
+        function initAudio() {
+            if (!audioContext) {
+                try { audioContext = new (window.AudioContext || window.webkitAudioContext)(); }
+                catch (e) { console.warn('Audio not supported'); }
+            }
+        }
+        
+        function playGlassSound() {
+            if (!audioContext) return;
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                const filter = audioContext.createBiquadFilter();
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                oscillator.frequency.setValueAtTime(2200, audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(700, audioContext.currentTime + 0.12);
+                oscillator.type = 'sine';
+                filter.type = 'highpass';
+                filter.frequency.setValueAtTime(800, audioContext.currentTime);
+                filter.Q.setValueAtTime(4, audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.12, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.12);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.12);
+            } catch (e) {}
+        }
+        
+        function playOpenSound() {
+            if (!audioContext) return;
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                const filter = audioContext.createBiquadFilter();
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(1800, audioContext.currentTime + 0.08);
+                oscillator.type = 'sine';
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(2500, audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.08, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.1);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } catch (e) {}
+        }
+        
+        function playHoverSound() {
+            if (!audioContext) return;
+            try {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.frequency.setValueAtTime(1400, audioContext.currentTime);
+                osc.type = 'sine';
+                gain.gain.setValueAtTime(0.025, audioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.04);
+                osc.start(audioContext.currentTime);
+                osc.stop(audioContext.currentTime + 0.04);
+            } catch (e) {}
+        }
+        
+        // =====================================================
+        // NAVIGATION - FIXED
+        // =====================================================
+        
+        let currentPage = 'landing';
+        
+        function navigateTo(page) {
+            if (!SecuritySystem.recordRequest()) return;
+            
+            playGlassSound();
+            
+            // Remove active from ALL pages
+            document.querySelectorAll('.page').forEach(p => {
+                p.classList.remove('active');
+            });
+            
+            // Add active to target page
+            const targetPage = document.getElementById(page + '-page');
+            if (targetPage) {
+                targetPage.classList.add('active');
+                
+                // Animate stagger items
+                const items = targetPage.querySelectorAll('.stagger-item');
+                items.forEach((item, index) => {
+                    item.classList.remove('animate');
+                    void item.offsetWidth;
+                    setTimeout(() => {
+                        item.classList.add('animate');
+                        item.style.animationDelay = (0.1 + index * 0.08) + 's';
+                    }, 50);
+                });
+            }
+            
+            currentPage = page;
+            
+            if (page === 'discord') renderServerList('discord');
+            else if (page === 'whatsapp') renderServerList('whatsapp');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // =====================================================
+        // RENDER & FILTER
+        // =====================================================
+        
+        function renderServerList(platform) {
+            const data = platform === 'discord' ? discordServers : whatsappChannels;
+            const container = document.getElementById(platform + '-list');
+            const cardClass = platform === 'discord' ? 'discord-card' : 'whatsapp-card';
+            
+            if (!container) return;
+            
+            container.innerHTML = data.map((item, index) => 
+                '<a href="' + item.url + '" target="_blank" rel="noopener noreferrer nofollow" class="server-card ' + cardClass + ' stagger-item animate" style="animation-delay: ' + (0.15 + index * 0.04) + 's;" onclick="handleServerClick(event)" aria-label="Buka ' + item.name + '" role="listitem">' +
+                    '<div class="flex-1 min-w-0"><h3 class="font-medium text-base truncate">' + item.name + '</h3></div>' +
+                    '<svg class="flex-shrink-0 text-[var(--text-secondary)]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>' +
+                '</a>'
+            ).join('');
+            
+            const counter = document.getElementById(platform + '-counter');
+            if (counter) {
+                counter.textContent = data.length + ' ' + (platform === 'discord' ? 'server' : 'saluran');
+            }
+        }
+        
+        function handleServerClick(event) {
+            if (SecuritySystem.isBlocked()) {
+                event.preventDefault();
+                return;
+            }
+            playOpenSound();
+        }
+        
+        function filterServers(platform) {
+            if (!SecuritySystem.recordSearch()) return;
+            
+            const searchInput = document.getElementById(platform + '-search');
+            const query = searchInput.value.toLowerCase().trim();
+            const container = document.getElementById(platform + '-list');
+            const noResults = document.getElementById(platform + '-no-results');
+            const counter = document.getElementById(platform + '-counter');
+            const data = platform === 'discord' ? discordServers : whatsappChannels;
+            const cardClass = platform === 'discord' ? 'discord-card' : 'whatsapp-card';
+            
+            const sanitizedQuery = query.replace(/[<>'"&]/g, '');
+            const filtered = sanitizedQuery ? data.filter(item => item.name.toLowerCase().includes(sanitizedQuery)) : data;
+            
+            if (counter) {
+                counter.textContent = filtered.length + ' ' + (platform === 'discord' ? 'server' : 'saluran');
+            }
+            
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                noResults.classList.remove('hidden');
+            } else {
+                noResults.classList.add('hidden');
+                container.innerHTML = filtered.map((item, index) => 
+                    '<a href="' + item.url + '" target="_blank" rel="noopener noreferrer nofollow" class="server-card ' + cardClass + '" onclick="handleServerClick(event)" aria-label="Buka ' + item.name + '" role="listitem">' +
+                        '<div class="flex-1 min-w-0"><h3 class="font-medium text-base truncate">' + item.name + '</h3></div>' +
+                        '<svg class="flex-shrink-0 text-[var(--text-secondary)]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>' +
+                    '</a>'
+                ).join('');
+            }
+        }
+        
+        // =====================================================
+        // INITIALIZATION
+        // =====================================================
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            SecuritySystem.init();
+            
+            document.addEventListener('click', function initOnClick() {
+                initAudio();
+                document.removeEventListener('click', initOnClick);
+            }, { once: true });
+            
+            document.querySelectorAll('.platform-card').forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    if (audioContext && !SecuritySystem.isBlocked()) playHoverSound();
+                });
+            });
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && currentPage !== 'landing') {
+                navigateTo('landing');
+            }
+        });
+    </script>
+</body>
+</html>
